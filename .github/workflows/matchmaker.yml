@@ -1,0 +1,28 @@
+name: Daily Matchmaker
+
+on:
+  schedule:
+    - cron: '5 0 * * *'   # 00:05 UTC every day
+  workflow_dispatch:        # allow manual trigger for testing
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # needed to commit match files
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run matchmaker
+        run: node scripts/matchmaker.js
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit match + cleanup
+        run: |
+          git config user.name  "DailyAnon Bot"
+          git config user.email "bot@dailyanon"
+          git add -A
+          git diff --cached --quiet || git commit -m "Matches $(date -u +%Y-%m-%d)"
+          git push
